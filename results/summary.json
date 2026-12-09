@@ -1,0 +1,67 @@
+{
+  "n_rows": 6362620,
+  "n_fraud": 8213,
+  "fraud_rate": 0.001290820448180152,
+  "csv_mb": 493.534783,
+  "parquet_mb": 255.307853,
+  "duplicates": 0,
+  "negatives": 0,
+  "zero_amount": 16,
+  "n_model": 2770409,
+  "n_train": 2216327,
+  "n_test": 554082,
+  "fraud_train": 6511,
+  "fraud_test": 1702,
+  "pos_weight": 339.39732759944707,
+  "rule_tp": 16,
+  "rule_fp": 0,
+  "rule_fn": 8197,
+  "rule_recall": 0.0019481310118105442,
+  "rule_precision": 1.0,
+  "fraud_amount_cap_10M": 287,
+  "balance_patterns": [
+    {
+      "isFraud": 0,
+      "%_saldo_dikuras_habis": 0.0,
+      "%_saldo_tujuan_0_sebelum_sesudah": 0.06
+    },
+    {
+      "isFraud": 1,
+      "%_saldo_dikuras_habis": 97.5,
+      "%_saldo_tujuan_0_sebelum_sesudah": 49.63
+    }
+  ],
+  "amount_stats": [
+    {
+      "isFraud": 1,
+      "median": 441423.44,
+      "mean": 1467967.0,
+      "max": 10000000.0
+    },
+    {
+      "isFraud": 0,
+      "median": 171018.81,
+      "mean": 314115.0,
+      "max": 92445516.64
+    }
+  ],
+  "error_balance_stats": [
+    {
+      "isFraud": 0,
+      "%_errorBalanceOrig_0": 9.9,
+      "%_errorBalanceDest_positif": 3.5,
+      "median_errOrig": 144193.58,
+      "median_errDest": 0.0
+    },
+    {
+      "isFraud": 1,
+      "%_errorBalanceOrig_0": 99.45,
+      "%_errorBalanceDest_positif": 50.46,
+      "median_errOrig": 0.0,
+      "median_errDest": 2231.46
+    }
+  ],
+  "best_model": "Random Forest",
+  "best_threshold": 0.7,
+  "spark_version": "3.5.3"
+}

@@ -1,0 +1,13 @@
+,Random Forest,GBT
+dest_zero_both,0.086472,7.1e-05
+slog_amount_ratio,0.006173,0.000334
+hour,0.000793,0.000571
+log_amount,0.042516,0.00094
+orig_zero_after,0.006293,0.001282
+type_vec_CASH_OUT,0.306685,0.002369
+log_newbalanceDest,0.005306,0.002408
+slog_errorBalanceOrig,0.029574,0.00323
+log_newbalanceOrig,0.101152,0.005682
+log_oldbalanceOrg,0.011138,0.028792
+log_oldbalanceDest,0.058876,0.143413
+slog_errorBalanceDest,0.345024,0.810908
