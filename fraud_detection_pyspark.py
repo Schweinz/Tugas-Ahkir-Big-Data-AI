@@ -3,6 +3,8 @@
 
 # # Deteksi Fraud pada Transaksi Keuangan dengan Apache Spark (PySpark)
 # 
+# [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Schweinz/Tugas-Ahkir-Big-Data-AI/blob/main/fraud_detection_pyspark.ipynb)
+# 
 # **Tugas Besar — Artificial Intelligence dan Big Data**
 # **Studi kasus 3: Analisis Fraud pada Transaksi Keuangan**
 # 
@@ -17,6 +19,75 @@
 # 6. Pelatihan model: Logistic Regression, Random Forest, Gradient-Boosted Trees
 # 7. Evaluasi (AUC-ROC, AUC-PR, Precision, Recall, F1) & pemilihan threshold
 # 8. Interpretasi (feature importance) & kesimpulan
+
+# ## 0. Setup Lingkungan (Google Colab / lokal)
+# 
+# Sel ini otomatis:
+# 1. menginstal **PySpark 3.5.3** (dan `kagglehub`) bila belum ada,
+# 2. memastikan **Java** tersedia (dipasang otomatis di Colab bila belum ada),
+# 3. mengunduh dataset PaySim ke `data/paysim.csv` — dari Kaggle, atau dari salinan di GitHub jika Kaggle meminta login (checksum dicek agar identik dengan file asli).
+# 
+# Di Colab cukup pilih **Runtime → Run all**. Total waktu ±25–30 menit di Colab gratis (unduh data ±1 menit, pelatihan model paling lama).
+
+# In[ ]:
+
+
+# ===== SETUP: jalankan sel ini dulu (otomatis untuk Google Colab maupun lokal) =====
+import os, sys, shutil, subprocess, hashlib, urllib.request
+
+IN_COLAB = "google.colab" in sys.modules
+print("Berjalan di Google Colab" if IN_COLAB else "Berjalan di komputer lokal")
+
+# 1) Library: PySpark (+ kagglehub untuk unduh dataset)
+try:
+    import pyspark
+except ImportError:
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pyspark==3.5.3"], check=True)
+try:
+    import kagglehub
+except ImportError:
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "kagglehub"], check=False)
+
+# 2) Java (dibutuhkan Spark). Colab biasanya sudah punya; kalau belum, dipasang otomatis.
+if shutil.which("java") is None:
+    if IN_COLAB:
+        subprocess.run("apt-get -qq update && apt-get -qq install -y openjdk-17-jdk-headless > /dev/null",
+                       shell=True, check=True)
+    else:
+        raise SystemExit("Java tidak ditemukan. Instal Java 8/11/17 terlebih dahulu (lihat README).")
+print(next((l for l in subprocess.run(["java", "-version"], capture_output=True, text=True).stderr.splitlines() if "version" in l), "Java OK"))
+
+# 3) Dataset PaySim -> data/paysim.csv (dilewati jika file sudah ada)
+DATA_CSV = "data/paysim.csv"
+FILE_NAME = "PS_20174392719_1491204439457_log.csv"
+SHA256 = "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b"
+MIRROR = ("https://media.githubusercontent.com/media/lordlinus/cosmosdb-graph-demo/HEAD/"
+          "load_data/data/PS_20174392719_1491204439457_log.csv")
+os.makedirs("data", exist_ok=True)
+
+def sha256_of(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+if not os.path.exists(DATA_CSV):
+    try:  # sumber resmi: Kaggle
+        import kagglehub
+        path = kagglehub.dataset_download("ealaxi/paysim1")
+        shutil.copy(os.path.join(path, FILE_NAME), DATA_CSV)
+        print("Dataset diunduh dari Kaggle.")
+    except Exception as e:  # cadangan: salinan file yang sama di GitHub (tanpa login)
+        print(f"Unduh dari Kaggle gagal ({type(e).__name__}); memakai salinan di GitHub (±494 MB)...")
+        urllib.request.urlretrieve(MIRROR, DATA_CSV + ".part")
+        if sha256_of(DATA_CSV + ".part") != SHA256:
+            os.remove(DATA_CSV + ".part")
+            raise SystemExit("Checksum file tidak cocok. Unduh manual dari Kaggle lalu upload ke data/paysim.csv")
+        os.rename(DATA_CSV + ".part", DATA_CSV)
+        print("Dataset diunduh dan checksum cocok dengan file asli Kaggle.")
+print(f"{DATA_CSV}: {os.path.getsize(DATA_CSV)/1e6:,.0f} MB")
+
 
 # ## 1. Setup Spark Session
 

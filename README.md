@@ -23,25 +23,20 @@ Tugas-Ahkir-Big-Data-AI/
 - Sumber: https://www.kaggle.com/datasets/ealaxi/paysim1
 - File: `PS_20174392719_1491204439457_log.csv`
 
-Unduh dari Kaggle, lalu simpan sebagai `data/paysim.csv`. File ini terlalu besar untuk GitHub (batas 100 MB), jadi **jangan di-commit**; cukup cantumkan link Kaggle di atas.
+Sel setup di notebook mengunduhnya otomatis. Untuk unduh manual: ambil dari Kaggle, lalu simpan sebagai `data/paysim.csv`. File ini terlalu besar untuk GitHub (batas 100 MB), jadi **jangan di-commit**; cukup cantumkan link Kaggle di atas.
 
 ## Cara menjalankan
 
 ### Opsi A — Google Colab (paling mudah, tidak perlu instal apa pun)
 
-1. Buka https://colab.research.google.com lalu upload `fraud_detection_pyspark.ipynb`.
-2. Tambahkan satu sel di paling atas dan jalankan:
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Schweinz/Tugas-Ahkir-Big-Data-AI/blob/main/fraud_detection_pyspark.ipynb)
 
-   ```python
-   !pip install -q pyspark==3.5.3 kagglehub
-   import kagglehub, shutil, os
-   path = kagglehub.dataset_download("ealaxi/paysim1")
-   os.makedirs("data", exist_ok=True)
-   shutil.copy(os.path.join(path, "PS_20174392719_1491204439457_log.csv"), "data/paysim.csv")
-   ```
+1. Klik tombol **Open in Colab** di atas (atau buka https://colab.research.google.com → tab *GitHub* → tempel URL repo ini → pilih `fraud_detection_pyspark.ipynb`).
+2. Pilih **Runtime → Run all**.
 
-   (Jika diminta login Kaggle, buat API token di kaggle.com → Settings → *Create New Token*.)
-3. Pilih **Runtime → Run all**. Seluruh notebook selesai dalam ±10–20 menit.
+Sel pertama (*0. Setup Lingkungan*) otomatis menginstal PySpark, memastikan Java tersedia, dan mengunduh dataset PaySim ke `data/paysim.csv` — dari Kaggle, atau dari salinan file yang sama di GitHub bila Kaggle meminta login (checksum SHA-256 dicek agar identik dengan file asli). Tidak perlu upload apa pun.
+
+Seluruh notebook selesai dalam ±25–30 menit di Colab gratis; bagian paling lama adalah pelatihan Random Forest dan GBT. Grafik dan hasil tersimpan di folder `figures/` dan `results/` pada panel *Files* Colab (hilang saat runtime dimatikan, jadi unduh bila perlu).
 
 ### Opsi B — Komputer lokal
 
