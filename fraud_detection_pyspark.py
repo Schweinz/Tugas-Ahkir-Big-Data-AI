@@ -22,18 +22,15 @@
 
 # ## 0. Setup Lingkungan (Google Colab / lokal)
 # 
-# Sel ini otomatis:
-# 1. menginstal **PySpark 3.5.3** (dan `kagglehub`) bila belum ada,
-# 2. memastikan **Java** tersedia (dipasang otomatis di Colab bila belum ada),
-# 3. mengunduh dataset PaySim ke `data/paysim.csv` — dari Kaggle, atau dari salinan di GitHub jika Kaggle meminta login (checksum dicek agar identik dengan file asli).
+# Sel ini otomatis menginstal **PySpark** (dan `kagglehub`) bila belum ada, serta memastikan **Java** tersedia (dipasang otomatis di Colab bila belum ada). Dataset PaySim diunduh otomatis di sel **2. Memuat Data**.
 # 
-# Di Colab cukup pilih **Runtime → Run all**. Total waktu ±25–30 menit di Colab gratis (unduh data ±1 menit, pelatihan model paling lama).
+# Di Colab cukup pilih **Runtime → Run all**. Total waktu ±25–30 menit di Colab gratis (unduh data ±1 menit, pelatihan model paling lama). Jika runtime terputus, jalankan ulang dari atas (**Run all**).
 
 # In[ ]:
 
 
-# ===== SETUP: jalankan sel ini dulu (otomatis untuk Google Colab maupun lokal) =====
-import os, sys, shutil, subprocess, hashlib, urllib.request
+# ===== SETUP: instal library & cek Java (otomatis untuk Google Colab maupun lokal) =====
+import os, sys, shutil, subprocess
 
 IN_COLAB = "google.colab" in sys.modules
 print("Berjalan di Google Colab" if IN_COLAB else "Berjalan di komputer lokal")
@@ -43,10 +40,12 @@ try:
     import pyspark
 except ImportError:
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pyspark==3.5.3"], check=True)
+    import pyspark
 try:
     import kagglehub
 except ImportError:
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "kagglehub"], check=False)
+print("PySpark", pyspark.__version__, "| Python", sys.version.split()[0])
 
 # 2) Java (dibutuhkan Spark). Colab biasanya sudah punya; kalau belum, dipasang otomatis.
 if shutil.which("java") is None:
@@ -55,38 +54,9 @@ if shutil.which("java") is None:
                        shell=True, check=True)
     else:
         raise SystemExit("Java tidak ditemukan. Instal Java 8/11/17 terlebih dahulu (lihat README).")
-print(next((l for l in subprocess.run(["java", "-version"], capture_output=True, text=True).stderr.splitlines() if "version" in l), "Java OK"))
-
-# 3) Dataset PaySim -> data/paysim.csv (dilewati jika file sudah ada)
-DATA_CSV = "data/paysim.csv"
-FILE_NAME = "PS_20174392719_1491204439457_log.csv"
-SHA256 = "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b"
-MIRROR = ("https://media.githubusercontent.com/media/lordlinus/cosmosdb-graph-demo/HEAD/"
-          "load_data/data/PS_20174392719_1491204439457_log.csv")
-os.makedirs("data", exist_ok=True)
-
-def sha256_of(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-if not os.path.exists(DATA_CSV):
-    try:  # sumber resmi: Kaggle
-        import kagglehub
-        path = kagglehub.dataset_download("ealaxi/paysim1")
-        shutil.copy(os.path.join(path, FILE_NAME), DATA_CSV)
-        print("Dataset diunduh dari Kaggle.")
-    except Exception as e:  # cadangan: salinan file yang sama di GitHub (tanpa login)
-        print(f"Unduh dari Kaggle gagal ({type(e).__name__}); memakai salinan di GitHub (±494 MB)...")
-        urllib.request.urlretrieve(MIRROR, DATA_CSV + ".part")
-        if sha256_of(DATA_CSV + ".part") != SHA256:
-            os.remove(DATA_CSV + ".part")
-            raise SystemExit("Checksum file tidak cocok. Unduh manual dari Kaggle lalu upload ke data/paysim.csv")
-        os.rename(DATA_CSV + ".part", DATA_CSV)
-        print("Dataset diunduh dan checksum cocok dengan file asli Kaggle.")
-print(f"{DATA_CSV}: {os.path.getsize(DATA_CSV)/1e6:,.0f} MB")
+print(next((l for l in subprocess.run(["java", "-version"], capture_output=True, text=True).stderr.splitlines()
+            if "version" in l), "Java OK"))
+# Dataset diunduh otomatis di sel "2. Memuat Data" bila belum ada.
 
 
 # ## 1. Setup Spark Session
@@ -120,6 +90,7 @@ spark = (SparkSession.builder
          .master("local[*]")
          .config("spark.driver.memory", "5g")
          .config("spark.sql.shuffle.partitions", "16")
+         .config("spark.sql.ansi.enabled", "false")   # perilaku SQL sama di Spark 3.x dan 4.x
          .getOrCreate())
 spark.sparkContext.setLogLevel("ERROR")
 
@@ -135,9 +106,43 @@ print("Spark version:", spark.version, "| cores:", spark.sparkContext.defaultPar
 # ## 2. Memuat Data
 # 
 # Skema ditentukan secara eksplisit (lebih cepat dan aman daripada `inferSchema` pada file besar). Data CSV kemudian dikonversi ke **Parquet** — format kolumnar terkompresi yang menjadi standar penyimpanan di ekosistem Big Data — dan dipartisi berdasarkan jenis transaksi.
+# 
+# Jika `data/paysim.csv` belum ada, sel ini mengunduhnya otomatis terlebih dahulu: dari Kaggle, atau dari salinan file yang sama di GitHub bila Kaggle meminta login (checksum SHA-256 dicek agar identik dengan file asli).
 
 # In[2]:
 
+
+# --- Pastikan dataset tersedia: unduh otomatis bila data/paysim.csv belum ada ---
+import hashlib, shutil, urllib.request
+FILE_NAME = "PS_20174392719_1491204439457_log.csv"
+SHA256 = "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b"
+MIRROR = ("https://media.githubusercontent.com/media/lordlinus/cosmosdb-graph-demo/HEAD/"
+          "load_data/data/PS_20174392719_1491204439457_log.csv")
+
+def sha256_of(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+os.makedirs(os.path.dirname(DATA_CSV), exist_ok=True)
+if not os.path.exists(DATA_CSV):
+    try:  # sumber resmi: Kaggle
+        import kagglehub
+        kpath = kagglehub.dataset_download("ealaxi/paysim1")
+        shutil.copy(os.path.join(kpath, FILE_NAME), DATA_CSV)
+        print("Dataset diunduh dari Kaggle.")
+    except Exception as e:  # cadangan: salinan file yang sama di GitHub (tanpa login)
+        print(f"Unduh dari Kaggle gagal ({type(e).__name__}); memakai salinan di GitHub (±494 MB, ±1 menit)...")
+        urllib.request.urlretrieve(MIRROR, DATA_CSV + ".part")
+        if sha256_of(DATA_CSV + ".part") != SHA256:
+            os.remove(DATA_CSV + ".part")
+            raise SystemExit("Checksum tidak cocok. Unduh manual dari Kaggle (ealaxi/paysim1) "
+                             "lalu upload sebagai data/paysim.csv")
+        os.rename(DATA_CSV + ".part", DATA_CSV)
+        print("Dataset diunduh; checksum cocok dengan file asli Kaggle.")
+print(f"Dataset: {os.path.abspath(DATA_CSV)} ({os.path.getsize(DATA_CSV)/1e6:,.0f} MB)")
 
 schema = T.StructType([
     T.StructField("step", T.IntegerType()),
