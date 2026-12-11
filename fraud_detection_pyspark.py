@@ -621,3 +621,29 @@ print("Tersimpan:", os.listdir(RES_DIR))
 
 spark.stop()
 
+
+# ## 11. Unduh Semua Hasil (ZIP)
+# 
+# Membungkus folder `figures/` (10 grafik PNG) dan `results/` (metrik, analisis threshold, feature importance, ringkasan, dan model terbaik) menjadi **`hasil_fraud_detection.zip`**. Di Google Colab file langsung terunduh ke komputer (izinkan *download* jika browser bertanya); di komputer lokal file tersimpan di folder notebook.
+
+# In[ ]:
+
+
+import shutil, zipfile, os, sys
+
+ZIP_NAME = "hasil_fraud_detection.zip"
+with zipfile.ZipFile(ZIP_NAME, "w", zipfile.ZIP_DEFLATED) as zf:
+    for folder in ["figures", "results"]:
+        for root, _, files in os.walk(folder):
+            for f in files:
+                if not f.startswith("."):          # lewati file .crc/_SUCCESS tersembunyi dari Spark
+                    zf.write(os.path.join(root, f))
+n_files = len(zipfile.ZipFile(ZIP_NAME).namelist())
+print(f"{ZIP_NAME}: {n_files} file, {os.path.getsize(ZIP_NAME)/1e6:.1f} MB -> {os.path.abspath(ZIP_NAME)}")
+
+if "google.colab" in sys.modules:
+    from google.colab import files
+    files.download(ZIP_NAME)                        # unduh otomatis ke komputer
+else:
+    print("Bukan di Colab: file ZIP ada di folder notebook.")
+

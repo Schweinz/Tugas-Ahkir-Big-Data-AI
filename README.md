@@ -36,7 +36,7 @@ Sel setup di notebook mengunduhnya otomatis. Untuk unduh manual: ambil dari Kagg
 
 Sel *0. Setup Lingkungan* otomatis menginstal PySpark dan memastikan Java tersedia; sel *2. Memuat Data* otomatis mengunduh dataset PaySim ke `data/paysim.csv` bila belum ada — dari Kaggle, atau dari salinan file yang sama di GitHub bila Kaggle meminta login (checksum SHA-256 dicek agar identik dengan file asli). Tidak perlu upload apa pun.
 
-Seluruh notebook selesai dalam ±25–30 menit di Colab gratis; bagian paling lama adalah pelatihan Random Forest dan GBT. Grafik dan hasil tersimpan di folder `figures/` dan `results/` pada panel *Files* Colab (hilang saat runtime dimatikan, jadi unduh bila perlu).
+Seluruh notebook selesai dalam ±25–30 menit di Colab gratis; bagian paling lama adalah pelatihan Random Forest dan GBT. Grafik dan hasil tersimpan di folder `figures/` dan `results/` pada panel *Files* Colab. Sel terakhir (*11. Unduh Semua Hasil*) membungkus keduanya menjadi `hasil_fraud_detection.zip` dan langsung mengunduhnya ke komputer (izinkan download jika browser bertanya). File di Colab hilang saat runtime dimatikan.
 
 ### Opsi B — Komputer lokal
 
