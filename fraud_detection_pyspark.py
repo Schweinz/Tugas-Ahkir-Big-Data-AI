@@ -35,12 +35,21 @@ import os, sys, shutil, subprocess
 IN_COLAB = "google.colab" in sys.modules
 print("Berjalan di Google Colab" if IN_COLAB else "Berjalan di komputer lokal")
 
-# 1) Library: PySpark (+ kagglehub untuk unduh dataset)
+# 1) Library: PySpark 3.5.3 (versi yang dipakai untuk hasil di laporan) + kagglehub
+#    Colab bisa sudah membawa PySpark versi lain (mis. 4.x); versinya diseragamkan agar hasil identik.
+from importlib.metadata import version, PackageNotFoundError
+PYSPARK_VERSION = "3.5.3"
 try:
-    import pyspark
-except ImportError:
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pyspark==3.5.3"], check=True)
-    import pyspark
+    current = version("pyspark")
+except PackageNotFoundError:
+    current = None
+if current != PYSPARK_VERSION:
+    if "pyspark" in sys.modules:
+        raise SystemExit(f"PySpark {current} sudah termuat di sesi ini. Pilih Runtime -> Restart session, "
+                         "lalu jalankan ulang dari sel ini (Run all).")
+    print(f"Menginstal PySpark {PYSPARK_VERSION} (sebelumnya: {current}) ...")
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", f"pyspark=={PYSPARK_VERSION}"], check=True)
+import pyspark
 try:
     import kagglehub
 except ImportError:
